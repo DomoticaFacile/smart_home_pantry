@@ -165,6 +165,8 @@ const SHP_I18N = {
     loc_pantry: "Pantry",
     loc_fridge: "Fridge",
     loc_freezer: "Freezer",
+    search_products: "Search products by name",
+    no_products_match: "No products found",
     support: "\u2615 Support the project"
   }
 };
@@ -292,7 +294,7 @@ class SmartHomePantryCard extends HTMLElement {
     this._lastSettings = S;
     const todayKey = new Date().toDateString();
 
-    const renderHash = JSON.stringify([todayKey, stateObj.state, stateObj.attributes.unique_products, products, S]);
+    const renderHash = JSON.stringify([todayKey, stateObj.state, stateObj.attributes.unique_products, products, S, Boolean(this.config && this.config.sidebar_search)]);
     if(!force && renderHash === this._lastRenderHash) return;
     this._lastRenderHash = renderHash;
 
@@ -416,6 +418,9 @@ class SmartHomePantryCard extends HTMLElement {
     const body = this._el("div", {padding:"14px"});
     this.content.appendChild(body);
 
+    const productList = this._el("div");
+    body.appendChild(productList);
+
     const grouped={};
     products.forEach(p=>{ const key=p.barcode||p.name; if(!grouped[key]) grouped[key]={name:p.name,total:0,lots:[]}; grouped[key].total+=Number(p.quantity||0); grouped[key].lots.push(p); });
     const groups=Object.values(grouped).filter(g=>g.total>0);
@@ -454,12 +459,39 @@ class SmartHomePantryCard extends HTMLElement {
     };
     groups.sort(sorters[S.sortOrder] || sorters.expiry);
 
+    const searchEnabled = Boolean(this.config && this.config.sidebar_search);
+    let searchInput = null;
+    let noResults = null;
+    const filterProducts = () => {
+      const query = searchInput.value.trim().toLocaleLowerCase();
+      let matchCount = 0;
+      productList.querySelectorAll("[data-product-name]").forEach(group => {
+        const matches = group.dataset.productName.toLocaleLowerCase().includes(query);
+        group.style.display = matches ? "" : "none";
+        if(matches) matchCount++;
+      });
+      noResults.style.display = query && groups.length > 0 && matchCount === 0 ? "block" : "none";
+    };
+
+    if(searchEnabled){
+      searchInput = this._input({type:"search",value:this._productSearchTerm||"",placeholder:this._t("search_products"),width:"100%"});
+      searchInput.setAttribute("aria-label", this._t("search_products"));
+      this._s(searchInput, {height:"42px",marginBottom:"14px",color:"var(--primary-text-color,#1c1c1c)",background:"var(--card-background-color,#fff)",borderColor:divider});
+      searchInput.addEventListener("input",()=>{
+        this._productSearchTerm = searchInput.value;
+        filterProducts();
+      });
+      body.insertBefore(searchInput, productList);
+      noResults = this._el("div",{display:"none",textAlign:"center",color:secondaryText,padding:"18px 10px",fontSize:"14px"},{text:this._t("no_products_match")});
+    }
+
     if(groups.length===0){
-      body.appendChild(this._el("div",{textAlign:"center",color:secondaryText,padding:"26px 10px",fontSize:"15px"},{html:this._t("empty")}));
+      productList.appendChild(this._el("div",{textAlign:"center",color:secondaryText,padding:"26px 10px",fontSize:"15px"},{html:this._t("empty")}));
     }
 
     groups.forEach(g=>{
       const grp=this._el("div",{background:cardBg,border:"1px solid "+divider,borderRadius:"14px",marginBottom:"10px",overflow:"hidden",boxShadow:"0 1px 3px rgba(0,0,0,.06)"});
+      grp.dataset.productName = String(g.name || this._t("no_name"));
       const hd=this._el("div",{display:"flex",alignItems:"center",gap:"12px",padding:"12px 14px",background:secBg});
       hd.appendChild(this._el("div",{fontSize:"26px",width:"40px",height:"40px",display:"flex",alignItems:"center",justifyContent:"center",background:cardBg,borderRadius:"10px",boxShadow:"0 1px 2px rgba(0,0,0,.12)",flex:"0 0 auto"},{text:this._categoryEmoji(g.name)}));
       hd.appendChild(this._el("div",{fontWeight:"700",fontSize:"15px",color:primaryText,flex:"1",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"},{text:g.name||this._t("no_name")}));
@@ -508,8 +540,13 @@ class SmartHomePantryCard extends HTMLElement {
         lots.appendChild(row);
       });
       grp.appendChild(lots);
-      body.appendChild(grp);
+      productList.appendChild(grp);
     });
+
+    if(searchEnabled){
+      productList.appendChild(noResults);
+      filterProducts();
+    }
 
     const actions=this._el("div",{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:"8px",marginTop:"6px"});
     const mkBtn=(id,label,grad)=>{

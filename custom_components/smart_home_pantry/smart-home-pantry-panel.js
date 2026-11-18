@@ -110,11 +110,10 @@ class SmartHomePantryPanel extends HTMLElement {
   }
 
   _cardConfig(){
-
-    if(this._panel && this._panel.config && this._panel.config.card){
-      return this._panel.config.card;
-    }
-    return {};
+    const config = this._panel && this._panel.config && this._panel.config.card
+      ? this._panel.config.card
+      : {};
+    return Object.assign({}, config, {sidebar_search: true});
   }
 }
 
