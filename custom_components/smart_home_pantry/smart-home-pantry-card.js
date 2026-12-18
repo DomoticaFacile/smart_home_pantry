@@ -881,7 +881,9 @@ class SmartHomePantryCard extends HTMLElement {
     const close=()=>ov.remove();
     box.appendChild(this._modalHeader(this._t("modal_edit"), close));
     const bodyM=this._el("div",{padding:"16px"});
-    bodyM.appendChild(this._el("div",{fontWeight:"bold",color:"#1c1c1c",marginBottom:"12px"},{text:lot.name||lot.barcode}));
+    bodyM.appendChild(this._label(this._t("lbl_name")));
+    const nameInp=this._input({type:"text",value:lot.name||"",placeholder:this._t("name_placeholder"),width:"100%",marginBottom:"14px"});
+    bodyM.appendChild(nameInp);
 
     bodyM.appendChild(this._label(this._t("lbl_quantity")));
     const qtyRow=this._el("div",{display:"flex",alignItems:"center",gap:"8px",marginBottom:"16px"});
@@ -915,16 +917,20 @@ class SmartHomePantryCard extends HTMLElement {
     ov.addEventListener("click",(e)=>{ if(e.target===ov) close(); });
 
     save.onclick=async()=>{
+      const newName=nameInp.value.trim();
+      if(!newName){ alert(this._t("ask_name")); nameInp.focus(); return; }
       let newQty=parseInt(qtyInp.value,10); if(isNaN(newQty)||newQty<0) newQty=lot.quantity;
       const newExpiry=expInp.value||null;
       const newLocation=locSel.value||"";
       const oldLocation=this._locationLabel(lot.location||"");
+      const nameChanged=newName!==lot.name;
       const qtyChanged=newQty!==lot.quantity;
       const expiryChanged=newExpiry!==(lot.expiry||null);
       const locationChanged=newLocation!==oldLocation;
-      if(!qtyChanged&&!expiryChanged&&!locationChanged){ close(); return; }
+      if(!nameChanged&&!qtyChanged&&!expiryChanged&&!locationChanged){ close(); return; }
       if(newQty===0&&!confirm(this._t("confirm_remove_lot")+(lot.name||lot.barcode)+"?")) return;
       const payload={barcode:lot.barcode,old_expiry_date:lot.expiry||"",old_location:lot.location||""};
+      if(nameChanged) payload.new_name=newName;
       if(qtyChanged) payload.quantity=newQty;
       if(expiryChanged) payload.new_expiry_date=newExpiry||"";
       if(locationChanged) payload.new_location=newLocation;

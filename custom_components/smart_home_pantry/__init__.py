@@ -433,6 +433,8 @@ async def async_setup_entry(hass, entry):
             new_expiry = None
         has_new_location = "new_location" in call.data
         new_location = call.data.get("new_location") or ""
+        has_new_name = "new_name" in call.data
+        new_name = call.data.get("new_name") or ""
 
         target = None
         for p in data["products"]:
@@ -446,6 +448,9 @@ async def async_setup_entry(hass, entry):
                 barcode, old_expiry, old_location,
             )
             return
+
+        if has_new_name:
+            target["name"] = new_name
 
         if has_new_qty:
             try:
