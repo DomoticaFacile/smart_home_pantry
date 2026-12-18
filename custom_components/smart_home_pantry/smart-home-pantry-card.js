@@ -726,6 +726,14 @@ class SmartHomePantryCard extends HTMLElement {
     return list;
   }
 
+  _lastLocation(){
+    return localStorage.getItem("smart_home_pantry_last_location")||"";
+  }
+
+  _rememberLocation(location){
+    if(location) localStorage.setItem("smart_home_pantry_last_location",location);
+  }
+
   _locationSelect(current){
     const sel=this._el("select",{fontSize:"16px",height:"36px",color:"#1c1c1c",background:"#fff",border:"1px solid #ccc",borderRadius:"6px",padding:"0 8px",width:"100%",boxSizing:"border-box"});
     const cur=this._locationLabel(current||"");
@@ -788,7 +796,7 @@ class SmartHomePantryCard extends HTMLElement {
     bodyM.appendChild(expRow);
 
     bodyM.appendChild(this._label(this._t("lbl_location")));
-    const locSel=this._locationSelect("");
+    const locSel=this._locationSelect(this._lastLocation());
     this._s(locSel,{marginBottom:"20px"});
     bodyM.appendChild(locSel);
 
@@ -811,6 +819,7 @@ class SmartHomePantryCard extends HTMLElement {
       save.disabled=true; save.textContent="...";
       try{
         for(let i=0;i<qty;i++){ await this._hass.callService("smart_home_pantry","add_product",{barcode:barcode,name:name,expiry_date:expiry,location:location}); }
+        this._rememberLocation(location);
         this.dispatchEvent(new CustomEvent("hass-notification",{detail:{message:this._t("added_n",{n:qty})+" \u00d7 "+name},bubbles:true,composed:true}));
         close();
       }catch(err){ console.error(err); alert(this._t("err_add")); save.disabled=false; save.textContent=this._t("btn_add_plain"); }
@@ -845,7 +854,7 @@ class SmartHomePantryCard extends HTMLElement {
     bodyM.appendChild(expRow);
 
     bodyM.appendChild(this._label(this._t("lbl_location")));
-    const locSel=this._locationSelect("");
+    const locSel=this._locationSelect(this._lastLocation());
     this._s(locSel,{marginBottom:"20px"});
     bodyM.appendChild(locSel);
 
@@ -869,6 +878,7 @@ class SmartHomePantryCard extends HTMLElement {
       save.disabled=true; save.textContent="...";
       try{
         for(let i=0;i<qty;i++){ await this._hass.callService("smart_home_pantry","add_product",{barcode:barcode,name:name,expiry_date:expiry,location:location}); }
+        this._rememberLocation(location);
         this.dispatchEvent(new CustomEvent("hass-notification",{detail:{message:this._t("added_n",{n:qty})+" \u00d7 "+name},bubbles:true,composed:true}));
         close();
       }catch(err){ console.error(err); alert(this._t("err_add")); save.disabled=false; save.textContent=this._t("btn_add_plain"); }
