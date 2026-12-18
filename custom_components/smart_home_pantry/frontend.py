@@ -14,6 +14,7 @@ from .const import (
     PANEL_FILENAME, PANEL_URL, PANEL_URL_PATH, PANEL_COMPONENT_NAME, PANEL_ICON,
 )
 from .export import build_xlsx, expired_rows
+from .localization import language, text
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,11 +31,12 @@ class ExpiredExportView(HomeAssistantView):
         hass = request.app["hass"]
         data = hass.data.get(DOMAIN, {}).get("data", {})
         products = data.get("expired_products", [])
+        lang = language(request.query.get("lang", hass.config.language))
 
-        rows = await hass.async_add_executor_job(expired_rows, products, date.today())
-        content = await hass.async_add_executor_job(build_xlsx, rows)
+        rows = await hass.async_add_executor_job(expired_rows, products, date.today(), lang)
+        content = await hass.async_add_executor_job(build_xlsx, rows, text(lang, "sheet"))
 
-        filename = "prodotti_scaduti_" + date.today().isoformat() + ".xlsx"
+        filename = text(lang, "filename") + "_" + date.today().isoformat() + ".xlsx"
         return web.Response(
             body=content,
             content_type=(

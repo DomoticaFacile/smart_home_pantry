@@ -26,6 +26,7 @@ const SHP_I18N = {
     btn_remove: "\u2796 Rimuovi",
     btn_refresh: "\ud83d\udd04 Aggiorna",
     btn_clear: "\ud83d\uddd1\ufe0f Svuota",
+    clear_expired: "\ud83e\uddf9 Azzera",
     modal_add: "\ud83d\udcf7 Aggiungi prodotto",
     modal_edit: "\u270f\ufe0f Modifica lotto",
     modal_remove: "\u2796 Rimozione manuale",
@@ -62,6 +63,7 @@ const SHP_I18N = {
     err_remove: "Errore durante la rimozione",
     err_remove_expired: "Errore durante la rimozione dei prodotti scaduti.",
     err_download: "Non e' stato possibile scaricare il file.",
+    export_filename: "prodotti_scaduti.xlsx",
     scan_insecure: "La fotocamera non e' disponibile perche' stai usando una connessione non sicura (http).\n\niPhone e Safari permettono la fotocamera solo tramite HTTPS.\n\nInserisci il codice a barre a mano:",
     scan_denied: "Permesso fotocamera negato.\n\nVai nelle impostazioni del browser/app e consenti l'accesso alla fotocamera, oppure inserisci il codice a mano:",
     scan_nolib: "Impossibile caricare lo scanner (libreria non raggiungibile).\n\nInserisci il codice a barre a mano:",
@@ -109,6 +111,7 @@ const SHP_I18N = {
     btn_remove: "\u2796 Remove",
     btn_refresh: "\ud83d\udd04 Refresh",
     btn_clear: "\ud83d\uddd1\ufe0f Empty",
+    clear_expired: "\ud83e\uddf9 Clear",
     modal_add: "\ud83d\udcf7 Add product",
     modal_edit: "\u270f\ufe0f Edit lot",
     modal_remove: "\u2796 Manual removal",
@@ -145,6 +148,7 @@ const SHP_I18N = {
     err_remove: "Error while removing",
     err_remove_expired: "Error while removing expired products.",
     err_download: "Could not download the file.",
+    export_filename: "expired_products.xlsx",
     scan_insecure: "The camera is not available because you are using an insecure connection (http).\n\niPhone and Safari only allow the camera over HTTPS.\n\nEnter the barcode manually:",
     scan_denied: "Camera permission denied.\n\nGo to your browser/app settings and allow camera access, or enter the barcode manually:",
     scan_nolib: "Could not load the scanner (library unreachable).\n\nEnter the barcode manually:",
@@ -406,7 +410,7 @@ class SmartHomePantryCard extends HTMLElement {
       btnXlsx.addEventListener("click",()=>this._downloadExpired(btnXlsx));
       expRow.appendChild(btnXlsx);
 
-      const btnClear=miniBtn("\ud83e\uddf9 Azzera","rgba(0,0,0,.35)");
+      const btnClear=miniBtn(this._t("clear_expired"),"rgba(0,0,0,.35)");
       btnClear.addEventListener("click",()=>this._clearExpired(expiredCount, btnClear));
       expRow.appendChild(btnClear);
 
@@ -722,7 +726,7 @@ class SmartHomePantryCard extends HTMLElement {
   _userLocations(){
     const S=this._lastSettings||{};
     let list=Array.isArray(S.locations)?S.locations.slice():[];
-    if(list.length===0) list=["Dispensa","Frigo","Freezer"];
+    if(list.length===0) list=[this._t("loc_pantry"),this._t("loc_fridge"),this._t("loc_freezer")];
     return list;
   }
 
@@ -1015,12 +1019,12 @@ class SmartHomePantryCard extends HTMLElement {
     try{
       const signed = await this._hass.callWS({
         type: "auth/sign_path",
-        path: "/smart_home_pantry/export_expired.xlsx",
+        path: "/smart_home_pantry/export_expired.xlsx?lang=" + this._lang(),
         expires: 60
       });
       const a = document.createElement("a");
       a.href = signed.path;
-      a.download = "prodotti_scaduti.xlsx";
+      a.download = this._t("export_filename");
       document.body.appendChild(a);
       a.click();
       a.remove();

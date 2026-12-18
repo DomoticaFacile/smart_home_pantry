@@ -46,7 +46,6 @@ DEFAULT_SIDEBAR_TITLE = "Smart Home Pantry"
 DEFAULT_NEXT_EXPIRY_WITHIN = 30
 DEFAULT_EXPIRED_WITHIN = 30
 DEFAULT_SORT_ORDER = "expiry"
-DEFAULT_LOCATIONS = "Dispensa, Frigo, Freezer"
 
 DATE_FORMATS = ["dd/mm/yyyy", "yyyy-mm-dd", "mm/dd/yyyy", "relative"]
 

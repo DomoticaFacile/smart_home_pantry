@@ -4,6 +4,8 @@ import io
 import zipfile
 from datetime import datetime
 
+from .localization import text
+
 
 def _esc(text):
     s = str(text if text is not None else "")
@@ -23,7 +25,7 @@ def _col_letter(idx):
     return letters
 
 
-def build_xlsx(rows, sheet_name="Prodotti scaduti"):
+def build_xlsx(rows, sheet_name="Expired products"):
 
     sheet_rows = []
     for r_i, row in enumerate(rows):
@@ -127,7 +129,7 @@ def build_xlsx(rows, sheet_name="Prodotti scaduti"):
     return buf.getvalue()
 
 
-def expired_rows(products, today=None):
+def expired_rows(products, today=None, lang="en"):
 
     from datetime import date
 
@@ -135,11 +137,11 @@ def expired_rows(products, today=None):
         today = date.today()
 
     header = [
-        "Nome prodotto",
-        "Codice a barre",
-        "Quantita",
-        "Data di scadenza",
-        "Giorni dalla scadenza",
+        text(lang, "header_name"),
+        text(lang, "header_barcode"),
+        text(lang, "header_quantity"),
+        text(lang, "header_expiry"),
+        text(lang, "header_days"),
     ]
     rows = [header]
 

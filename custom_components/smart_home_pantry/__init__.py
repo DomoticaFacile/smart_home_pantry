@@ -41,10 +41,10 @@ from .const import (
     DEFAULT_NEXT_EXPIRY_WITHIN,
     DEFAULT_EXPIRED_WITHIN,
     DEFAULT_SORT_ORDER,
-    DEFAULT_LOCATIONS,
     PERSISTENT_NOTIFICATION_ID,
 )
 from .api import lookup_openfoodfacts
+from .localization import language, text
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -194,11 +194,11 @@ async def async_setup_entry(hass, entry):
             data["next_expiry"] = ""
             data["next_expiry_date"] = None
 
-    def _format_products(prods):
+    def _format_products(prods, lang):
         lines = []
         today = date.today()
         for p in sorted(prods, key=lambda x: x.get("expiry_date") or "9999-12-31"):
-            name = p.get("name") or p.get("barcode") or "Prodotto"
+            name = p.get("name") or p.get("barcode") or text(lang, "product")
             qty = p.get("quantity", 1)
             expiry = p.get("expiry_date")
             if expiry:
@@ -206,20 +206,21 @@ async def async_setup_entry(hass, entry):
                     exp_date = datetime.strptime(expiry, "%Y-%m-%d").date()
                     days = (exp_date - today).days
                     if days < 0:
-                        when = f"scaduto da {abs(days)} giorni"
+                        when = text(lang, "expired_days", days=abs(days))
                     elif days == 0:
-                        when = "scade oggi"
+                        when = text(lang, "expires_today")
                     else:
-                        when = f"scade tra {days} giorni"
+                        when = text(lang, "expires_in", days=days)
                 except Exception:
                     when = expiry
             else:
-                when = "senza data"
+                when = text(lang, "no_date")
             lines.append(f"- {name} (x{qty}) - {when}")
         return lines
 
     async def check_and_notify():
         options = entry.options
+        lang = language(hass.config.language)
 
         persistent_enabled = options.get(CONF_PERSISTENT_ENABLED, DEFAULT_PERSISTENT_ENABLED)
         push_enabled = options.get(CONF_PUSH_ENABLED, DEFAULT_PUSH_ENABLED)
@@ -232,17 +233,17 @@ async def async_setup_entry(hass, entry):
             if relevant:
                 lines = []
                 if expired:
-                    lines.append("Scaduti:")
-                    lines.extend(_format_products(expired))
+                    lines.append(text(lang, "expired"))
+                    lines.extend(_format_products(expired, lang))
                 if expiring:
-                    lines.append("In scadenza:")
-                    lines.extend(_format_products(expiring))
+                    lines.append(text(lang, "expiring"))
+                    lines.extend(_format_products(expiring, lang))
 
                 message = "\n".join(lines)
                 pn_async_create(
                     hass,
                     message,
-                    title="Prodotti in scadenza - Smart Home Pantry",
+                    title=text(lang, "notification_title"),
                     notification_id=PERSISTENT_NOTIFICATION_ID,
                 )
             else:
@@ -265,12 +266,12 @@ async def async_setup_entry(hass, entry):
             else:
                 lines = []
                 if expired:
-                    lines.extend(_format_products(expired))
+                    lines.extend(_format_products(expired, lang))
                 if expiring:
-                    lines.extend(_format_products(expiring))
+                    lines.extend(_format_products(expiring, lang))
                 message = "\n".join(lines[:10])
                 if len(lines) > 10:
-                    message += f"\n... e altri {len(lines) - 10}"
+                    message += "\n" + text(lang, "more", count=len(lines) - 10)
 
                 for service_name in services_list:
                     if not hass.services.has_service("notify", service_name):
@@ -285,7 +286,7 @@ async def async_setup_entry(hass, entry):
                             "notify",
                             service_name,
                             {
-                                "title": "Prodotti in scadenza",
+                                "title": text(lang, "push_title"),
                                 "message": message,
                                 "data": {"tag": PERSISTENT_NOTIFICATION_ID},
                             },
@@ -585,7 +586,9 @@ async def async_setup_entry(hass, entry):
     async def handle_export_expired(call):
         from .export import build_xlsx, expired_rows
 
-        filename = str(call.data.get("filename") or "prodotti_scaduti.xlsx").strip()
+        lang = language(hass.config.language)
+        default_filename = text(lang, "filename") + ".xlsx"
+        filename = str(call.data.get("filename") or default_filename).strip()
         if not filename.endswith(".xlsx"):
             filename += ".xlsx"
         filename = os.path.basename(filename)
@@ -605,8 +608,8 @@ async def async_setup_entry(hass, entry):
 
         def _write():
             os.makedirs(target_dir, exist_ok=True)
-            rows = expired_rows(products, date.today())
-            content = build_xlsx(rows)
+            rows = expired_rows(products, date.today(), lang)
+            content = build_xlsx(rows, text(lang, "sheet"))
             with open(target, "wb") as f:
                 f.write(content)
             return len(products)
@@ -694,7 +697,10 @@ async def async_setup_entry(hass, entry):
 
     def _update_card_settings():
         opts = entry.options
-        raw_locations = opts.get(CONF_LOCATIONS, DEFAULT_LOCATIONS)
+        raw_locations = opts.get(
+            CONF_LOCATIONS,
+            text(language(hass.config.language), "locations_default"),
+        )
         locations = [s.strip() for s in str(raw_locations).split(",") if s.strip()]
         data["card_settings"] = {
             "days_before": int(opts.get(CONF_DAYS_BEFORE, DEFAULT_DAYS_BEFORE)),

@@ -33,10 +33,10 @@ from .const import (
     DEFAULT_NEXT_EXPIRY_WITHIN,
     DEFAULT_EXPIRED_WITHIN,
     DEFAULT_SORT_ORDER,
-    DEFAULT_LOCATIONS,
     DATE_FORMATS,
     SORT_ORDERS,
 )
+from .localization import text
 
 
 class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -162,7 +162,10 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             ),
             vol.Optional(
                 CONF_LOCATIONS,
-                default=options.get(CONF_LOCATIONS, DEFAULT_LOCATIONS),
+                default=options.get(
+                    CONF_LOCATIONS,
+                    text(self.hass.config.language, "locations_default"),
+                ),
             ): str,
         })
 
