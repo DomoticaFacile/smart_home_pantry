@@ -227,7 +227,7 @@ From the card you can: scan a product, take items out, remove manually, edit a l
 | `smart_home_pantry.scan_barcode` | Adds a product from its barcode |
 | `smart_home_pantry.add_product` | Adds a product with name and expiry date |
 | `smart_home_pantry.remove_quantity` | Removes N items (from the lot expiring first) |
-| `smart_home_pantry.update_lot` | Changes quantity, expiry date and/or location of a lot |
+| `smart_home_pantry.update_lot` | Changes name, quantity, expiry date and/or location of a lot |
 | `smart_home_pantry.clear_expired` | Removes all expired products |
 | `smart_home_pantry.export_expired` | Saves the expired list as an Excel file in the media folder |
 | `smart_home_pantry.lookup_barcode` | Looks up a barcode without adding anything |
@@ -597,7 +597,7 @@ Dalla card puoi: scansionare un prodotto, prelevare pezzi, rimuovere manualmente
 | `smart_home_pantry.scan_barcode` | Aggiunge un prodotto dal codice a barre |
 | `smart_home_pantry.add_product` | Aggiunge un prodotto con nome e scadenza |
 | `smart_home_pantry.remove_quantity` | Toglie N pezzi (dal lotto che scade prima) |
-| `smart_home_pantry.update_lot` | Modifica quantità, scadenza e/o posizione di un lotto |
+| `smart_home_pantry.update_lot` | Modifica nome, quantità, scadenza e/o posizione di un lotto |
 | `smart_home_pantry.clear_expired` | Rimuove tutti i prodotti scaduti |
 | `smart_home_pantry.export_expired` | Salva la lista degli scaduti come file Excel nella cartella multimediale |
 | `smart_home_pantry.lookup_barcode` | Cerca un codice a barre senza aggiungere nulla |

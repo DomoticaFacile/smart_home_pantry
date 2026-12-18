@@ -124,7 +124,7 @@ update_quantity:
 
 update_lot:
   name: Update Lot
-  description: Modifica un lotto specifico di un prodotto, identificato dal codice a barre e dalla sua scadenza attuale. Permette di cambiare la quantita e/o la data di scadenza. Se la nuova scadenza coincide con quella di un altro lotto dello stesso prodotto, i due lotti vengono uniti.
+  description: Modifica un lotto specifico di un prodotto, identificato dal codice a barre e dalla sua scadenza attuale. Permette di cambiare il nome, la quantita, la data di scadenza e/o la posizione. Se la nuova scadenza coincide con quella di un altro lotto dello stesso prodotto, i due lotti vengono uniti.
   fields:
     barcode:
       name: Codice a barre
@@ -157,6 +157,13 @@ update_lot:
           min: 0
           max: 999
           mode: box
+    new_name:
+      name: Nuovo nome
+      description: Nuovo nome del prodotto.
+      required: false
+      example: "Latte"
+      selector:
+        text:
     new_expiry_date:
       name: Nuova scadenza
       description: Nuova data di scadenza del lotto. Lascia vuoto per non modificarla.

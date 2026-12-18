@@ -26,6 +26,7 @@ const SHP_I18N = {
     btn_remove: "\u2796 Rimuovi",
     btn_refresh: "\ud83d\udd04 Aggiorna",
     btn_clear: "\ud83d\uddd1\ufe0f Svuota",
+    clear_expired: "\ud83e\uddf9 Azzera",
     modal_add: "\ud83d\udcf7 Aggiungi prodotto",
     modal_edit: "\u270f\ufe0f Modifica lotto",
     modal_remove: "\u2796 Rimozione manuale",
@@ -62,6 +63,7 @@ const SHP_I18N = {
     err_remove: "Errore durante la rimozione",
     err_remove_expired: "Errore durante la rimozione dei prodotti scaduti.",
     err_download: "Non e' stato possibile scaricare il file.",
+    export_filename: "prodotti_scaduti.xlsx",
     scan_insecure: "La fotocamera non e' disponibile perche' stai usando una connessione non sicura (http).\n\niPhone e Safari permettono la fotocamera solo tramite HTTPS.\n\nInserisci il codice a barre a mano:",
     scan_denied: "Permesso fotocamera negato.\n\nVai nelle impostazioni del browser/app e consenti l'accesso alla fotocamera, oppure inserisci il codice a mano:",
     scan_nolib: "Impossibile caricare lo scanner (libreria non raggiungibile).\n\nInserisci il codice a barre a mano:",
@@ -109,6 +111,7 @@ const SHP_I18N = {
     btn_remove: "\u2796 Remove",
     btn_refresh: "\ud83d\udd04 Refresh",
     btn_clear: "\ud83d\uddd1\ufe0f Empty",
+    clear_expired: "\ud83e\uddf9 Clear",
     modal_add: "\ud83d\udcf7 Add product",
     modal_edit: "\u270f\ufe0f Edit lot",
     modal_remove: "\u2796 Manual removal",
@@ -145,6 +148,7 @@ const SHP_I18N = {
     err_remove: "Error while removing",
     err_remove_expired: "Error while removing expired products.",
     err_download: "Could not download the file.",
+    export_filename: "expired_products.xlsx",
     scan_insecure: "The camera is not available because you are using an insecure connection (http).\n\niPhone and Safari only allow the camera over HTTPS.\n\nEnter the barcode manually:",
     scan_denied: "Camera permission denied.\n\nGo to your browser/app settings and allow camera access, or enter the barcode manually:",
     scan_nolib: "Could not load the scanner (library unreachable).\n\nEnter the barcode manually:",
@@ -165,6 +169,8 @@ const SHP_I18N = {
     loc_pantry: "Pantry",
     loc_fridge: "Fridge",
     loc_freezer: "Freezer",
+    search_products: "Search products by name",
+    no_products_match: "No products found",
     support: "\u2615 Support the project"
   }
 };
@@ -292,7 +298,7 @@ class SmartHomePantryCard extends HTMLElement {
     this._lastSettings = S;
     const todayKey = new Date().toDateString();
 
-    const renderHash = JSON.stringify([todayKey, stateObj.state, stateObj.attributes.unique_products, products, S]);
+    const renderHash = JSON.stringify([todayKey, stateObj.state, stateObj.attributes.unique_products, products, S, Boolean(this.config && this.config.sidebar_search)]);
     if(!force && renderHash === this._lastRenderHash) return;
     this._lastRenderHash = renderHash;
 
@@ -404,7 +410,7 @@ class SmartHomePantryCard extends HTMLElement {
       btnXlsx.addEventListener("click",()=>this._downloadExpired(btnXlsx));
       expRow.appendChild(btnXlsx);
 
-      const btnClear=miniBtn("\ud83e\uddf9 Azzera","rgba(0,0,0,.35)");
+      const btnClear=miniBtn(this._t("clear_expired"),"rgba(0,0,0,.35)");
       btnClear.addEventListener("click",()=>this._clearExpired(expiredCount, btnClear));
       expRow.appendChild(btnClear);
 
@@ -415,6 +421,9 @@ class SmartHomePantryCard extends HTMLElement {
 
     const body = this._el("div", {padding:"14px"});
     this.content.appendChild(body);
+
+    const productList = this._el("div");
+    body.appendChild(productList);
 
     const grouped={};
     products.forEach(p=>{ const key=p.barcode||p.name; if(!grouped[key]) grouped[key]={name:p.name,total:0,lots:[]}; grouped[key].total+=Number(p.quantity||0); grouped[key].lots.push(p); });
@@ -454,12 +463,39 @@ class SmartHomePantryCard extends HTMLElement {
     };
     groups.sort(sorters[S.sortOrder] || sorters.expiry);
 
+    const searchEnabled = Boolean(this.config && this.config.sidebar_search);
+    let searchInput = null;
+    let noResults = null;
+    const filterProducts = () => {
+      const query = searchInput.value.trim().toLocaleLowerCase();
+      let matchCount = 0;
+      productList.querySelectorAll("[data-product-name]").forEach(group => {
+        const matches = group.dataset.productName.toLocaleLowerCase().includes(query);
+        group.style.display = matches ? "" : "none";
+        if(matches) matchCount++;
+      });
+      noResults.style.display = query && groups.length > 0 && matchCount === 0 ? "block" : "none";
+    };
+
+    if(searchEnabled){
+      searchInput = this._input({type:"search",value:this._productSearchTerm||"",placeholder:this._t("search_products"),width:"100%"});
+      searchInput.setAttribute("aria-label", this._t("search_products"));
+      this._s(searchInput, {height:"42px",marginBottom:"14px",color:"var(--primary-text-color,#1c1c1c)",background:"var(--card-background-color,#fff)",borderColor:divider});
+      searchInput.addEventListener("input",()=>{
+        this._productSearchTerm = searchInput.value;
+        filterProducts();
+      });
+      body.insertBefore(searchInput, productList);
+      noResults = this._el("div",{display:"none",textAlign:"center",color:secondaryText,padding:"18px 10px",fontSize:"14px"},{text:this._t("no_products_match")});
+    }
+
     if(groups.length===0){
-      body.appendChild(this._el("div",{textAlign:"center",color:secondaryText,padding:"26px 10px",fontSize:"15px"},{html:this._t("empty")}));
+      productList.appendChild(this._el("div",{textAlign:"center",color:secondaryText,padding:"26px 10px",fontSize:"15px"},{html:this._t("empty")}));
     }
 
     groups.forEach(g=>{
       const grp=this._el("div",{background:cardBg,border:"1px solid "+divider,borderRadius:"14px",marginBottom:"10px",overflow:"hidden",boxShadow:"0 1px 3px rgba(0,0,0,.06)"});
+      grp.dataset.productName = String(g.name || this._t("no_name"));
       const hd=this._el("div",{display:"flex",alignItems:"center",gap:"12px",padding:"12px 14px",background:secBg});
       hd.appendChild(this._el("div",{fontSize:"26px",width:"40px",height:"40px",display:"flex",alignItems:"center",justifyContent:"center",background:cardBg,borderRadius:"10px",boxShadow:"0 1px 2px rgba(0,0,0,.12)",flex:"0 0 auto"},{text:this._categoryEmoji(g.name)}));
       hd.appendChild(this._el("div",{fontWeight:"700",fontSize:"15px",color:primaryText,flex:"1",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"},{text:g.name||this._t("no_name")}));
@@ -508,8 +544,13 @@ class SmartHomePantryCard extends HTMLElement {
         lots.appendChild(row);
       });
       grp.appendChild(lots);
-      body.appendChild(grp);
+      productList.appendChild(grp);
     });
+
+    if(searchEnabled){
+      productList.appendChild(noResults);
+      filterProducts();
+    }
 
     const actions=this._el("div",{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(120px,1fr))",gap:"8px",marginTop:"6px"});
     const mkBtn=(id,label,grad)=>{
@@ -685,8 +726,16 @@ class SmartHomePantryCard extends HTMLElement {
   _userLocations(){
     const S=this._lastSettings||{};
     let list=Array.isArray(S.locations)?S.locations.slice():[];
-    if(list.length===0) list=["Dispensa","Frigo","Freezer"];
+    if(list.length===0) list=[this._t("loc_pantry"),this._t("loc_fridge"),this._t("loc_freezer")];
     return list;
+  }
+
+  _lastLocation(){
+    return localStorage.getItem("smart_home_pantry_last_location")||"";
+  }
+
+  _rememberLocation(location){
+    if(location) localStorage.setItem("smart_home_pantry_last_location",location);
   }
 
   _locationSelect(current){
@@ -751,7 +800,7 @@ class SmartHomePantryCard extends HTMLElement {
     bodyM.appendChild(expRow);
 
     bodyM.appendChild(this._label(this._t("lbl_location")));
-    const locSel=this._locationSelect("");
+    const locSel=this._locationSelect(this._lastLocation());
     this._s(locSel,{marginBottom:"20px"});
     bodyM.appendChild(locSel);
 
@@ -774,6 +823,7 @@ class SmartHomePantryCard extends HTMLElement {
       save.disabled=true; save.textContent="...";
       try{
         for(let i=0;i<qty;i++){ await this._hass.callService("smart_home_pantry","add_product",{barcode:barcode,name:name,expiry_date:expiry,location:location}); }
+        this._rememberLocation(location);
         this.dispatchEvent(new CustomEvent("hass-notification",{detail:{message:this._t("added_n",{n:qty})+" \u00d7 "+name},bubbles:true,composed:true}));
         close();
       }catch(err){ console.error(err); alert(this._t("err_add")); save.disabled=false; save.textContent=this._t("btn_add_plain"); }
@@ -808,7 +858,7 @@ class SmartHomePantryCard extends HTMLElement {
     bodyM.appendChild(expRow);
 
     bodyM.appendChild(this._label(this._t("lbl_location")));
-    const locSel=this._locationSelect("");
+    const locSel=this._locationSelect(this._lastLocation());
     this._s(locSel,{marginBottom:"20px"});
     bodyM.appendChild(locSel);
 
@@ -832,6 +882,7 @@ class SmartHomePantryCard extends HTMLElement {
       save.disabled=true; save.textContent="...";
       try{
         for(let i=0;i<qty;i++){ await this._hass.callService("smart_home_pantry","add_product",{barcode:barcode,name:name,expiry_date:expiry,location:location}); }
+        this._rememberLocation(location);
         this.dispatchEvent(new CustomEvent("hass-notification",{detail:{message:this._t("added_n",{n:qty})+" \u00d7 "+name},bubbles:true,composed:true}));
         close();
       }catch(err){ console.error(err); alert(this._t("err_add")); save.disabled=false; save.textContent=this._t("btn_add_plain"); }
@@ -844,7 +895,9 @@ class SmartHomePantryCard extends HTMLElement {
     const close=()=>ov.remove();
     box.appendChild(this._modalHeader(this._t("modal_edit"), close));
     const bodyM=this._el("div",{padding:"16px"});
-    bodyM.appendChild(this._el("div",{fontWeight:"bold",color:"#1c1c1c",marginBottom:"12px"},{text:lot.name||lot.barcode}));
+    bodyM.appendChild(this._label(this._t("lbl_name")));
+    const nameInp=this._input({type:"text",value:lot.name||"",placeholder:this._t("name_placeholder"),width:"100%",marginBottom:"14px"});
+    bodyM.appendChild(nameInp);
 
     bodyM.appendChild(this._label(this._t("lbl_quantity")));
     const qtyRow=this._el("div",{display:"flex",alignItems:"center",gap:"8px",marginBottom:"16px"});
@@ -878,16 +931,20 @@ class SmartHomePantryCard extends HTMLElement {
     ov.addEventListener("click",(e)=>{ if(e.target===ov) close(); });
 
     save.onclick=async()=>{
+      const newName=nameInp.value.trim();
+      if(!newName){ alert(this._t("ask_name")); nameInp.focus(); return; }
       let newQty=parseInt(qtyInp.value,10); if(isNaN(newQty)||newQty<0) newQty=lot.quantity;
       const newExpiry=expInp.value||null;
       const newLocation=locSel.value||"";
       const oldLocation=this._locationLabel(lot.location||"");
+      const nameChanged=newName!==lot.name;
       const qtyChanged=newQty!==lot.quantity;
       const expiryChanged=newExpiry!==(lot.expiry||null);
       const locationChanged=newLocation!==oldLocation;
-      if(!qtyChanged&&!expiryChanged&&!locationChanged){ close(); return; }
+      if(!nameChanged&&!qtyChanged&&!expiryChanged&&!locationChanged){ close(); return; }
       if(newQty===0&&!confirm(this._t("confirm_remove_lot")+(lot.name||lot.barcode)+"?")) return;
       const payload={barcode:lot.barcode,old_expiry_date:lot.expiry||"",old_location:lot.location||""};
+      if(nameChanged) payload.new_name=newName;
       if(qtyChanged) payload.quantity=newQty;
       if(expiryChanged) payload.new_expiry_date=newExpiry||"";
       if(locationChanged) payload.new_location=newLocation;
@@ -962,12 +1019,12 @@ class SmartHomePantryCard extends HTMLElement {
     try{
       const signed = await this._hass.callWS({
         type: "auth/sign_path",
-        path: "/smart_home_pantry/export_expired.xlsx",
+        path: "/smart_home_pantry/export_expired.xlsx?lang=" + this._lang(),
         expires: 60
       });
       const a = document.createElement("a");
       a.href = signed.path;
-      a.download = "prodotti_scaduti.xlsx";
+      a.download = this._t("export_filename");
       document.body.appendChild(a);
       a.click();
       a.remove();
